@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">app5</string>
+
+    <!-- Кнопки -->
+    <string name="read">Читать</string>
+    <string name="edit">Редактировать</string>
+    <string name="toggle_buttons">Скрыть/показать кнопки</string>
+
+
+    <!-- Диалог -->
+    <string name="login">Логин</string>
+    <string name="password">Пароль</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Отмена</string>
+    <string name="auth_title">Авторизация</string>
+    <string name="auth_failed">Неверный логин/пароль</string>
+    <string name="saved">Сохранено</string>
+
+    <string name = "developer">
+        ИКТБ-48м\n
+        1. Калмыков А.\n
+        2. Пимашин Е.\n
+        3. Теряев М.\n
+    </string>
+</resources>
