@@ -1,15 +1,33 @@
 package com.example.app5
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.drawable.Drawable
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import android.location.LocationRequest
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
 import android.widget.*
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.graphics.rotationMatrix
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContentProviderCompat.requireContext
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.tasks.await
 import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 
 class MainActivity : AppCompatActivity() {
 
@@ -19,7 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnEdit: Button
     private lateinit var btnToggle: ImageButton
 
-
+    private var pendingLocationAction: (() -> Unit)? = null
     // Имя файла
     private val FILE_NAME = "notes.txt"
     // Ключи  SharedPreferences для аутентифкационных данных
@@ -43,6 +61,8 @@ class MainActivity : AppCompatActivity() {
 
         // Проверка существования файла
         ensureFileExists()
+
+        requestLocationPermission(this, 100)
 
         // При нажатии любой кнопки сначала проверяем логин/пароль
         btnRead.setOnClickListener { auth { readFileIntoView() } }
@@ -81,19 +101,59 @@ class MainActivity : AppCompatActivity() {
         tvContent.text = text
     }
 
+    fun requestLocationPermission(context: Context, requestCode: Int) {
+        val permissions = arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+
+        if (!permissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) {
+            ActivityCompat.requestPermissions(context as android.app.Activity, permissions, requestCode)
+        }
+    }
+
+    fun getLocation(context: Context): String {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        var location: Location? = null
+
+        try {
+            location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+        } catch (e: SecurityException) {
+            return "Permission denied"
+        }
+
+        return if (location != null) {
+            val geocoder = Geocoder(context, Locale.getDefault())
+            val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
+            val address = addresses?.getOrNull(0)?.getAddressLine(0) ?: "Unknown location"
+            val latitude = String.format("%.2f", location.latitude)
+            val longitude = String.format("%.2f", location.longitude)
+            "${latitude}, ${longitude}, $address"
+        } else {
+            "Location not available"
+        }
+    }
     // Форма диалога для изменения текста
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun showEditDialog() {
         // Текущее содержание файла
         val currentText = File(filesDir, FILE_NAME).readText()
+        val now = LocalDateTime.now()
 
+        // Форматтер согласно переданному шаблону
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+
+        // Преобразуем в строку
+        val currentDateTime = "Дата/Время: "+now.format(formatter)
         // EditText, куда пользователь вводит новый текст
         val edit = EditText(this).apply {
-            setText(currentText)
-            setSelection(currentText.length) // курсор в конец
+            setText("")
+            setSelection(0) // курсор в конец
             inputType = InputType.TYPE_CLASS_TEXT or
                     InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 5
         }
+        val myLocation = "Локация: "+getLocation(this)
 
         // Диалог с EditText
         AlertDialog.Builder(this)
@@ -101,7 +161,7 @@ class MainActivity : AppCompatActivity() {
             .setView(edit)
             .setPositiveButton(getString(R.string.ok)) { _, _ ->
                 // Сохранение нового текста
-                File(filesDir, FILE_NAME).writeText(edit.text.toString())
+                File(filesDir, FILE_NAME).writeText(currentText +"\n\n-------------\n"+currentDateTime+"\n"+myLocation+"\n"+"Заметка: "+edit.text.toString())
                 // Вывод текста на экран
                 readFileIntoView()
                 Toast.makeText(this, getString(R.string.saved), Toast.LENGTH_SHORT).show()
@@ -109,8 +169,6 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
-
-
     private fun auth(onSuccess: () -> Unit) {
         // Получение аутентифкационных данных из Shared preferences
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
