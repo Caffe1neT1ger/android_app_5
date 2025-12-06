@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvContent: TextView
     private lateinit var btnRead: Button
     private lateinit var btnEdit: Button
+    private lateinit var btnDelete: Button
     private lateinit var btnToggle: ImageButton
 
     private var pendingLocationAction: (() -> Unit)? = null
@@ -55,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         tvContent = findViewById(R.id.tv_content)
         btnRead = findViewById(R.id.btn_read)
         btnEdit = findViewById(R.id.btn_edit)
+        btnDelete = findViewById(R.id.btn_delete)
         btnToggle = findViewById(R.id.btn_toggle)
 
 
@@ -68,9 +70,8 @@ class MainActivity : AppCompatActivity() {
         btnRead.setOnClickListener { auth { readFileIntoView() } }
         btnEdit.setOnClickListener { auth { showEditDialog() } }
         btnToggle.setOnClickListener { togglePanel() }
+        btnDelete.setOnClickListener { auth { deleteFile() } }
 
-        // Оторбражение текста из файла при заупске приложения
-        readFileIntoView()
     }
 
     // Переключение видимости нижней панели
@@ -97,8 +98,23 @@ class MainActivity : AppCompatActivity() {
 
     // Чтение файла и вывод его содержимого в TextView
     private fun readFileIntoView() {
+        ensureFileExists()
         val text = File(filesDir, FILE_NAME).readText()
-        tvContent.text = text
+        if (text.isEmpty()){
+            tvContent.text = "Список заметок пуст"
+        }
+        else {
+            tvContent.text = text
+        }
+    }
+
+    private fun deleteFile() {
+        val result = File(filesDir, FILE_NAME).delete()
+        if (result){
+            tvContent.text = "Список заметок пуст"
+        } else {
+            Toast.makeText(this, getString(R.string.delete_error), Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun requestLocationPermission(context: Context, requestCode: Int) {

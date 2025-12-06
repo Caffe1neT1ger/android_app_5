@@ -4,6 +4,7 @@
     <!-- Кнопки -->
     <string name="read">Читать</string>
     <string name="edit">Редактировать</string>
+    <string name="delete">Удалить</string>
     <string name="toggle_buttons">Скрыть/показать кнопки</string>
 
 
@@ -15,6 +16,7 @@
     <string name="auth_title">Авторизация</string>
     <string name="auth_failed">Неверный логин/пароль</string>
     <string name="saved">Сохранено</string>
+    <string name="delete_error">Ошибка удаления</string>
 
     <string name = "developer">
         ИКТБ-48м\n
